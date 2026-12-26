@@ -400,6 +400,7 @@ Sit Priya near Maya"></textarea>
     behaviorGrouping: false,
     behaviorLabels: {1:'Needs extra support', 2:'Typical', 3:'Can help model behavior'},
     parsedRules: [],
+    dismissedRules: new Set(),    // rules removed with their x button; see ruleKey()
     arrangements: {pods:null, rows:null, dots:null},
     selectedSeatKey: null,
     chartTitle: 'Seating Chart'
@@ -548,6 +549,7 @@ Sit Priya near Maya"></textarea>
     state.students = parseRosterText($('#rosterInput').value);
     clearArrangements();
     renderRosterChips();
+    detectRules();
     refreshChartView();
   });
   $('#clearRosterBtn').addEventListener('click', ()=>{
@@ -647,7 +649,26 @@ Sit Priya near Maya"></textarea>
     const seen = new Set();
     const uniq = [];
     matches.forEach(m=>{ if(!seen.has(m.student.id)){ seen.add(m.student.id); uniq.push(m); } });
-    return uniq.map(m=>m.student);
+    return uniq;                  // [{student, idx}] in the order they appear
+  }
+  // Turns one line into the pairs it means. With names on both sides of a word like
+  // "from" or "next to", each name on the left pairs with each on the right ("keep Ava
+  // away from Ben and Noah" says nothing about Ben & Noah). Otherwise the line is one
+  // group: apart = every pair, together = a chain (so three can fit side by side in a row).
+  const PIVOT_RE = /\b(from|next to|near|beside|alongside|with)\b/g;
+  function pairsForLine(line, matches, type){
+    for(const pivot of line.toLowerCase().matchAll(PIVOT_RE)){
+      const left = matches.filter(m=> m.idx < pivot.index);
+      const right = matches.filter(m=> m.idx > pivot.index);
+      if(left.length && right.length) return left.flatMap(a=> right.map(b=> [a.student, b.student]));
+    }
+    const group = matches.map(m=>m.student);
+    if(type==='together') return group.slice(1).map((s,i)=> [group[i], s]);
+    return group.flatMap((a,i)=> group.slice(i+1).map(b=> [a, b]));
+  }
+  // Names, not ids: ids change every time the roster is loaded.
+  function ruleKey(type, nameA, nameB){
+    return type + '|' + [nameA, nameB].map(n=>n.toLowerCase()).sort().join('|');
   }
   function classifyLine(line){
     const lower = line.toLowerCase();
@@ -655,20 +676,29 @@ Sit Priya near Maya"></textarea>
     if(POS_WORDS.some(w=> lower.includes(w))) return 'together';
     return null;
   }
-  $('#parseRulesBtn').addEventListener('click', ()=>{
+  // Re-reads the rules box against the current roster. Runs on "Detect rules", and again
+  // whenever names load or a chart is generated, so typed rules always count.
+  function detectRules(){
     const lines = $('#rulesInput').value.split('\n').map(l=>l.trim()).filter(Boolean);
     const rules = [];
     const unrecognized = [];
+    const seen = new Set();
     lines.forEach(line=>{
-      const names = findNameMatches(line, state.students);
+      const matches = findNameMatches(line, state.students);
       const type = classifyLine(line);
-      if(names.length>=2 && type){
-        rules.push({ aId:names[0].id, bId:names[1].id, aName:names[0].name, bName:names[1].name, type, raw:line });
-      } else { unrecognized.push(line); }
+      if(matches.length<2 || !type){ unrecognized.push(line); return; }
+      pairsForLine(line, matches, type).forEach(([a,b])=>{
+        const key = ruleKey(type, a.name, b.name);
+        if(seen.has(key) || state.dismissedRules.has(key)) return;
+        seen.add(key);
+        rules.push({ aId:a.id, bId:b.id, aName:a.name, bName:b.name, type, raw:line });
+      });
     });
     state.parsedRules = rules;
     renderRulesPreview(unrecognized);
-  });
+  }
+  $('#rulesInput').addEventListener('input', ()=> state.dismissedRules.clear());
+  $('#parseRulesBtn').addEventListener('click', ()=>{ state.dismissedRules.clear(); detectRules(); });
   function renderRulesPreview(unrecognized){
     const box = $('#rulesPreview');
     let html = '';
@@ -685,7 +715,8 @@ Sit Priya near Maya"></textarea>
     box.innerHTML = html;
     $all('[data-remove-rule]').forEach(b=>{
       b.addEventListener('click', ()=>{
-        state.parsedRules.splice(parseInt(b.dataset.removeRule),1);
+        const [rule] = state.parsedRules.splice(parseInt(b.dataset.removeRule),1);
+        state.dismissedRules.add(ruleKey(rule.type, rule.aName, rule.bName));
         renderRulesPreview([]);
       });
     });
@@ -902,6 +933,7 @@ Sit Priya near Maya"></textarea>
   function generate(){
     if(!state.students.length){ alert('Load a roster first (Step 2).'); return; }
     state.selectedSeatKey = null;
+    detectRules();
     const seats = buildSeatList();
     const seatsByKey = {};
     seats.forEach(s=> seatsByKey[s.key]=s);

@@ -1,0 +1,3 @@
+# Publish only the app itself, not the notes, scripts or git history.
+*
+!index.html

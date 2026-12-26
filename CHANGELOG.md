@@ -30,7 +30,20 @@ allow. GitHub Pages remains the primary deployment; see
 how to keep it in sync with future `index.html` changes (it's a manual
 copy, not automatic).
 
-## v9 — 2026-08-16 (current, in this repo)
+## v10 — 2026-12-26 (current, in this repo)
+
+- Rules now always count. Typed rules used to be ignored, with no warning,
+  unless "Detect rules" was clicked first; generating a chart now reads the
+  rules box itself. "Detect rules" remains as a preview.
+- Clicking "Load names" again no longer breaks existing rules (they stayed
+  listed but stopped applying).
+- Rules can name more than two students. "Keep Ben, Ava and Noah apart"
+  covers all three pairs; "Keep Ava away from Ben and Noah" keeps Ava from
+  each of them. Previously only the first two names were used.
+- A rule removed with its × stays removed until the rules text is edited,
+  "Detect rules" is clicked, or a class is loaded.
+
+## v9 — 2026-08-16
 
 - Fixed upside-down printouts reported by a user standing at the front of
   the room: the chart is laid out "front of room" at the top, as if seen
