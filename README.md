@@ -100,6 +100,23 @@ it:
   is **not** auto-synced, it's a manual paste-in whenever `index.html`
   changes.
 
+## Moving to Cloudflare (decided 2026-12-26)
+
+The permanent home will be Cloudflare's free plan with its own domain. The app
+stays free, with no accounts and nothing stored. `wrangler.jsonc` and
+`.assetsignore` are ready; only `index.html` gets published. GitHub Pages stays
+the primary link until the domain works, and the Apps Script copy stays as a
+fallback for school filters.
+
+One-time setup in the Cloudflare dashboard:
+
+1. Buy the domain (Cloudflare Registrar keeps it all in one place).
+2. Create a Worker by importing this GitHub repo. Keep the name
+   `classroom-seating-planner`, leave the build command empty, and use
+   `npx wrangler deploy` as the deploy command.
+3. Check the `workers.dev` address it gives you, then add the domain to that
+   Worker as a custom domain.
+
 ## The plan from here (see also `~/.claude/plans/i-just-upgraded-to-cozy-lark.md`)
 
 1. ~~Deploy as-is first.~~ **Done** — see "Current state" above for both

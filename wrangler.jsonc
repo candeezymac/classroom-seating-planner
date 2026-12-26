@@ -1,0 +1,8 @@
+// Cloudflare Workers config: serves index.html as a static site, no server code.
+// Once the repo is connected in Cloudflare, `npx wrangler deploy` runs on every push to main.
+// .assetsignore limits what is published to index.html.
+{
+  "name": "classroom-seating-planner",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
